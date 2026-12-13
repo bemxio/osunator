@@ -235,9 +235,9 @@ def mod_arguments(mods: Mod) -> dict[str, bool]:
     :return: dictionary of keyword arguments for Beatmap.hit_objects()
     """
     return {"easy": bool(mods & Mod.Easy),
-            "hard_rock": bool(mods & Mod.HardRock),
-            "double_time": bool(mods & Mod.DoubleTime),
-            "half_time": bool(mods & Mod.HalfTime)}
+            "hard_rock": bool(mods & Mod.HardRock)}
+            #"double_time": bool(mods & Mod.DoubleTime),
+            #"half_time": bool(mods & Mod.HalfTime)}
 
 
 def resample_map_features(beatmap: slider.beatmap.Beatmap, grid: np.ndarray, mods: Mod) -> dict[str, np.ndarray]:
