@@ -11,6 +11,7 @@ from osunator.mdn import CorrelatedSampler
 from osrparse import Replay
 from osrparse.utils import ReplayEventOsu, Key, Mod, GameMode
 from datetime import datetime, timezone
+
 BEATMAP_PATH = "/home/amine/.local/share/osu-wine/osu!/Songs/219380 Konuko - Toumei Elegy/Konuko - Toumei Elegy (Awaken) [Ultimate Reverberant Gonkanau].osu"   # set this to a real .osu file on your machine
 MODEL_PATH = '../../best_model.keras'
 OUTPUT_REPLAY_PATH = '../../generated.osr'
@@ -25,10 +26,9 @@ def reset_all_states(model):
         if hasattr(layer, 'reset_states'):
             layer.reset_states()
 
-
-def generate_replay(model, beatmap, stats, temperature=0.0, start_x=256.0, start_y=192.0):
+def generate_replay(model, beatmap, stats, temperature=0.0, mods=Mod.SpunOut, start_x=256.0, start_y=192.0):
     grid = build_grid(beatmap)
-    map_feats = resample_map_features(beatmap, grid)
+    map_feats = resample_map_features(beatmap, grid, mods)
     sampler = CorrelatedSampler(temperature=temperature)
 
     reset_all_states(model)

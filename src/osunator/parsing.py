@@ -6,7 +6,7 @@ import numpy as np
 from datetime import timedelta
 from pathlib import Path
 from slider import Position
-from osrparse import Replay
+from osrparse import Replay, Mod
 from collections.abc import Iterator
 from osunator.config import load_cache, OSU_DIR
 from slider.beatmap import Slider, Spinner
@@ -177,7 +177,7 @@ def build_grid(beatmap: slider.beatmap.Beatmap) -> np.ndarray:
     return np.arange(grid_start, grid_end + GRID_TAIL_TICKS * TICK_MS, TICK_MS) # GRID_TAIL_TICKS keeps the grid from ending 16ms earlier than the last hit-object
 
 
-def resample_cursor(replay: osrparse.Replay , grid: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+def resample_cursor(replay: osrparse.Replay, grid: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
     """
     Resamples cursor events from a replay to a 60 ticks per second grid, the grid has to be from the map that the replay refers to
 
@@ -228,14 +228,28 @@ def resample_keys(replay: osrparse.Replay, grid: np.ndarray) -> tuple[np.ndarray
     return held, onset, offset
 
 
-def resample_map_features(beatmap: slider.beatmap.Beatmap, grid: np.ndarray) -> dict[str, np.ndarray]:
+def mod_arguments(mods: Mod) -> dict[str, bool]:
     """
-    For a given map, resample it's features to match a 60 ticks per second grid
+    Returns a dictionary of booleans for each beatmap-altering mod, to use when retrieving hit objects and other properties.
+    :param mods: mods that will be applied to the beatmap
+    :return: dictionary of keyword arguments for Beatmap.hit_objects()
+    """
+    return {"easy": bool(mods & Mod.Easy),
+            "hard_rock": bool(mods & Mod.HardRock),
+            "double_time": bool(mods & Mod.DoubleTime),
+            "half_time": bool(mods & Mod.HalfTime)}
+
+
+def resample_map_features(beatmap: slider.beatmap.Beatmap, grid: np.ndarray, mods: Mod) -> dict[str, np.ndarray]:
+    """
+    For a given map, resample its features to match a 60 ticks per second grid
     :param beatmap: beatmap to be resampled
     :param grid: grid of the corresponding beatmap
+    :param mods: mods that will be applied to the beatmap
     :return: dictionary of map features, each feature is a numpy array of length n_ticks
     """
-    objects = beatmap._hit_objects
+    args = mod_arguments(mods)
+    objects = beatmap.hit_objects(**args)
     n_ticks = len(grid)
 
     # Converts map object times from time-deltas to milliseconds
@@ -288,7 +302,8 @@ def resample_map_features(beatmap: slider.beatmap.Beatmap, grid: np.ndarray) -> 
     time_to_next = np.maximum(np.where(is_active, 0.0, starts[clipped_next] - grid), 0.0)
 
     # Calculates for how long an object is visible before its hit time
-    ar = beatmap.approach_rate
+    ar = beatmap.ar(**args)
+
     if ar < 5: # AR 5 is the baseline (code snippet straight from the osu! wiki)
         preempt = 1200 + 600 * (5 - ar) / 5
     else:

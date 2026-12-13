@@ -24,7 +24,7 @@ def process_replay(filename: Path, temperature: float, username: str, mods: Mod,
         beatmap_hash = hashlib.md5(file.read()).hexdigest()
 
     model = keras.models.load_model(MODEL_PATH, compile=False)
-    prediction = generate_replay(model, beatmap, stats, temperature)
+    prediction = generate_replay(model, beatmap, stats, temperature, mods)
     replay = result_to_replay(prediction, beatmap_hash, username, mods)
 
     replay.write_path(output_dir / f"{filename.stem}.osr")
